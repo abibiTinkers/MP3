@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recipe Finder</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<style>
+  body { font-family: Arial, sans-serif; margin:0; background:#fafafa; color:#333; }
+
+  /* Navigation Bar */
+  .menu { display:flex; justify-content:space-between; align-items:center; background:#c0392b; padding:10px 20px; position:sticky; top:0; z-index:1000; }
+  .menu-left { display:flex; align-items:center; gap:10px; }
+  .logo-symbol { font-size:2em; color:white; cursor:default; }
+  .search-container { display:flex; align-items:center; background:#fff; border-radius:5px; padding:5px 10px; }
+  .search-container input[type="text"] { border:none; outline:none; padding:8px; width:200px; }
+  .search-container button { background:none; border:none; cursor:pointer; font-size:1.2em; color:#c0392b; margin-left:8px; }
+  .menu-center { position:absolute; left:50%; transform:translateX(-50%); color:white; font-size:1.4em; font-weight:bold; text-align:center; }
+  .menu-right { display:flex; gap:10px; }
+  .btn-orange { background-color:#ff6347; color:#fff; padding:10px 15px; border-radius:5px; text-decoration:none; font-weight:bold; cursor:pointer; transition:0.3s; border:none; }
+  .btn-orange:hover { background-color:#e5533d; }
+
+  /* Sections */
+  section { display:none; padding:20px; }
+  section.active { display:block; }
+
+  header { text-align:center; background:orange; color:white; padding:20px; }
+  header img { max-width:100%; height:auto; }
+
+  .intro { padding:20px; text-align:center; }
+  .recipes { display:flex; flex-wrap:wrap; justify-content:center; gap:15px; }
+  .card { width:300px; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 2px 5px rgba(0,0,0,0.1); text-align:center; cursor:pointer; transition:transform 0.2s; }
+  .card:hover { transform:scale(1.05); }
+  .card img { width:100%; height:200px; object-fit:cover; }
+  .card h3 { margin:10px 0 5px; }
+
+  #recipe-details video { width:100%; max-width:600px; display:block; margin:1em auto; border-radius:10px; }
+  #recipe-details ul, #recipe-details ol { margin-left:1.5em; text-align:left; }
+  .dietary, .vegan-dietary { background:#ffe0e0; border:1px solid #ffcccc; border-radius:5px; padding:1em; margin-top:1em; }
+  .vegan-dietary { background:#e0ffe0; border:1px solid #ccffcc; }
+
+  .back-btn { display:block; margin:20px auto; padding:10px 20px; background:#ccc; color:#222; border-radius:6px; text-align:center; text-decoration:none; width:150px; }
+  .back-btn:hover { background:#aaa; }
+
+  .auth-container { max-width:400px; margin:auto; background:#fff; padding:25px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); text-align:center; }
+  .auth-container h2 { margin-bottom:15px; color:#ff6347; }
+  .auth-container input, .auth-container textarea { width:100%; padding:10px; margin:10px 0; border:1px solid #ccc; border-radius:6px; }
+  .auth-container a { color:#ff6347; text-decoration:none; font-size:14px; }
+
+  footer { background:#333; color:#fff; text-align:center; padding:15px; margin-top:30px; }
+
+  @media (max-width:768px) {
+    .recipes { flex-direction:column; align-items:center; }
+    .search-container input[type="text"] { width:120px; }
+    .menu-center { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation Menu -->
+<div class="menu">
+  <div class="menu-left">
+    <div class="logo-symbol" title="Recipe Finder">🍽️</div>
+    <div class="search-container">
+      <input type="text" placeholder="Search recipes..." id="searchBox" />
+      <button onclick="filterRecipes()"><i class="fas fa-search"></i></button>
+    </div>
+  </div>
+  <div class="menu-center">Recipe Finder System</div>
+  <div class="menu-right">
+    <button class="btn-orange" onclick="showSection('signup')">Get Started</button>
+    <button class="btn-orange" onclick="showSection('login')">Login</button>
+    <button class="btn-orange" onclick="showSection('admin-login')">Admin Login</button>
+  </div>
+</div>
+
+<!-- ✅ HOME PAGE -->
+<section id="home" class="active">
+  <header>
+    <img src="D:\Recipe finder\Images\Dashboard image.png" width="1000" alt="Dashboard Image"/>
+  </header>
+
+  <div class="intro">
+    <h2>Discover Trending Recipes & Cook Delicious Meals!</h2>
+    <p>Your personalized platform to explore, save, and cook the best recipes from around the world.</p>
+  </div>
+
+  <div class="section">
+    <h2>Top Trendy Recipes</h2>
+    <div class="recipes" id="recipe-list">
+     </div>
+    </div>
+  </div>
+</section>
+
+<!-- ✅ SIGNUP PAGE -->
+<section id="signup">
+  <div class="auth-container">
+    <h2>Create Account</h2>
+    <input type="text" placeholder="Full Name">
+    <input type="email" placeholder="Email">
+    <input type="password" placeholder="Password">
+    <button class="btn-orange" onclick="alert('Signup successful! Please login now.'); showSection('login')">Sign Up</button>
+    <p style="margin-top:10px;">Already have an account? <a href="#" onclick="showSection('login')">Login</a></p>
+  </div>
+</section>
+
+<!-- ✅ LOGIN PAGE -->
+<section id="login">
+  <div class="auth-container">
+    <h2>Login</h2>
+    <input type="email" placeholder="Email" id="loginEmail">
+    <input type="password" placeholder="Password" id="loginPassword">
+    <button class="btn-orange" onclick="loginUser()">Login</button>
+    <p style="margin-top:10px;">Don't have an account? <a href="#" onclick="showSection('signup')">Sign Up</a></p>
+  </div>
+</section>
+
+<!-- ✅ ADMIN LOGIN -->
+<section id="admin-login">
+  <div class="auth-container">
+    <h2>Admin Login</h2>
+    <input type="text" placeholder="Admin Username" id="adminUser">
+    <input type="password" placeholder="Password" id="adminPass">
+    <button class="btn-orange" onclick="adminLogin()">Login</button>
+    <p style="margin-top:10px;"><a href="#" onclick="showSection('home')">Back to Home</a></p>
+  </div>
+</section>
+
+<!-- ✅ ADMIN UPLOAD -->
+<section id="admin-upload">
+  <div class="auth-container">
+    <h2>Upload New Recipe</h2>
+    <input type="text" id="recipeTitle" placeholder="Recipe Name">
+    <input type="file" id="recipeVideo" accept="video/*">
+    <textarea id="recipeIngredients" placeholder="Ingredients (comma separated)"></textarea>
+    <textarea id="recipeInstructions" placeholder="Instructions (comma separated)"></textarea>
+    <input type="text" id="dietaryType" placeholder="Dietary Type (dietary/vegan-dietary)">
+    <input type="text" id="dietaryItems" placeholder="Dietary Items (comma separated)">
+    <button class="btn-orange" onclick="uploadRecipe()">Upload Recipe</button>
+    <p style="margin-top:10px;"><a href="#" onclick="showSection('home')">Back to Home</a></p>
+  </div>
+</section>
+
+<!-- ✅ RECIPE DETAILS PAGE -->
+<section id="recipe-details">
+  <h2 id="recipe-title"></h2>
+  <video controls id="recipe-video"><source src="" type="video/mp4"></video>
+  <h3>Ingredients</h3>
+  <ul id="ingredients"></ul>
+  <h3>Instructions</h3>
+  <ol id="instructions"></ol>
+  <div id="dietary" class=""></div>
+  <a href="#" class="back-btn" onclick="showSection('home')">⬅ Back</a>
+</section>
+
+<footer>
+  &copy; 2025 Food Recipe Finder. All rights reserved.
+</footer>
+
+<script>
+let recipes = {
+};
+
+let loggedIn = false;
+let viewLimit = 0;
+const MAX_VIEWS = 5;
+
+function showSection(id){
+  document.querySelectorAll('section').forEach(sec=>sec.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function loginUser(){
+  let email=document.getElementById('loginEmail').value;
+  let password=document.getElementById('loginPassword').value;
+  if(email && password){ 
+    loggedIn = true;
+    alert("Login successful!");
+    showSection('home'); 
+  } else {
+    alert("Please enter email and password");
+  }
+}
+
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('click', ()=>{
+    if(!loggedIn && viewLimit >= MAX_VIEWS){
+      alert("You have reached your limit. Please sign up to continue.");
+      showSection('signup');
+      return;
+    }
+    if(!loggedIn) viewLimit++;
+    showRecipe(card.getAttribute('data-recipe'));
+  });
+});
+
+function showRecipe(key){
+  const r=recipes[key];
+  document.getElementById('recipe-title').textContent=r.title;
+  document.getElementById('recipe-video').querySelector('source').src=r.video;
+  document.getElementById('recipe-video').load();
+  const ingList=document.getElementById('ingredients'); ingList.innerHTML=""; r.ingredients.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ingList.appendChild(li); });
+  const instrList=document.getElementById('instructions'); instrList.innerHTML=""; r.instructions.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; instrList.appendChild(li); });
+  const dietDiv=document.getElementById('dietary'); dietDiv.className=r.dietary.type;
+  dietDiv.innerHTML=`<h4>Dietary Restrictions</h4><ul>${r.dietary.items.map(d=>`<li>${d}</li>`).join('')}</ul>`;
+  showSection('recipe-details');
+}
+
+function filterRecipes(){
+  const q=document.getElementById('searchBox').value.toLowerCase();
+  document.querySelectorAll('.card').forEach(card=>{
+    const name=card.querySelector('h3').textContent.toLowerCase();
+    card.style.display=name.includes(q)?'block':'none';
+  });
+}
+
+function adminLogin(){
+  const user=document.getElementById('adminUser').value;
+  const pass=document.getElementById('adminPass').value;
+  if(user==="admin" && pass==="admin123"){ alert("Admin login successful!"); showSection('admin-upload'); }
+  else alert("Invalid admin credentials");
+}
+
+function uploadRecipe(){
+  const title=document.getElementById('recipeTitle').value;
+  const videoFile=document.getElementById('recipeVideo').files[0];
+  const ingredients=document.getElementById('recipeIngredients').value.split(',');
+  const instructions=document.getElementById('recipeInstructions').value.split(',');
+  const dietaryType=document.getElementById('dietaryType').value;
+  const dietaryItems=document.getElementById('dietaryItems').value.split(',');
+
+  if(!title || !videoFile){ alert("Fill required fields"); return; }
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const key=title.toLowerCase().replace(/\s+/g,'-');
+    recipes[key]={title, video:e.target.result, ingredients:ingredients.map(i=>i.trim()), instructions:instructions.map(i=>i.trim()), dietary:{type:dietaryType, items:dietaryItems.map(i=>i.trim())}};
+
+    const card=document.createElement('div'); card.className='card'; card.setAttribute('data-recipe',key);
+    card.innerHTML=`<img src="placeholder.png" alt="${title}"><h3>${title}</h3><p>Newly uploaded recipe</p>`;
+    card.addEventListener('click',()=>{
+      if(!loggedIn && viewLimit >= MAX_VIEWS){
+        alert("You have reached your limit. Please sign up to continue.");
+        showSection('signup');
+        return;
+      }
+      if(!loggedIn) viewLimit++;
+      showRecipe(key);
+    });
+    document.getElementById('recipe-list').appendChild(card);
+
+    alert("Recipe uploaded successfully!");
+    showSection('home');
+
+    // Clear fields
+    ['recipeTitle','recipeVideo','recipeIngredients','recipeInstructions','dietaryType','dietaryItems'].forEach(id=>document.getElementById(id).value='');
+  };
+  reader.readAsDataURL(videoFile);
+}
+</script>
+</body>
+</html>

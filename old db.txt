@@ -1,0 +1,55 @@
+
+sqlite> .schema users
+CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      age INTEGER,
+      contact_number TEXT,
+      email TEXT UNIQUE NOT NULL,
+      purpose TEXT,
+      is_admin BOOLEAN DEFAULT FALSE,
+      password_hash TEXT NOT NULL
+    );
+sqlite> .schema recipes
+CREATE TABLE recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      ingredients TEXT,
+      cuisine_type TEXT,
+      dietary_restrictions TEXT,
+      time_slot TEXT,
+      category TEXT,
+      health_benefits TEXT,
+      history TEXT,
+      tutorial_video_path TEXT
+    , view_count INTEGER DEFAULT 1, image_path TEXT);
+sqlite> .schema reviews
+CREATE TABLE reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  recipe_id INTEGER,
+  rating INTEGER CHECK(rating >= 1 AND rating <= 5),
+  review_text TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+);
+
+sqlite> .schema instructions
+CREATE TABLE instructions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipe_id INTEGER,
+  step_number INTEGER,
+  instruction_text TEXT,
+  wait_time_seconds INTEGER,
+  FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+);
+sqlite> .schema wishlist
+CREATE TABLE wishlist (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  recipe_id INTEGER,
+  saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+);

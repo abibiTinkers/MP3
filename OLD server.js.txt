@@ -1,0 +1,229 @@
+
+import express from "express";
+import cors from "cors";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import initSqlJs from "sql.js";
+import fs from "fs";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+let db; // Database instance
+const DB_FILE = "recipedb.db";
+
+// =============================
+// ✅ Connect to Database
+// =============================
+async function connectDB() {
+  const SQL = await initSqlJs();
+  if (fs.existsSync(DB_FILE)) {
+    const fileBuffer = fs.readFileSync(DB_FILE);
+    db = new SQL.Database(fileBuffer);
+    console.log("✅ Loaded existing database.");
+  } else {
+    db = new SQL.Database();
+    console.log("🆕 New database created.");
+  }
+}
+
+// =============================
+// ✅ Initialize All Tables
+// =============================
+function initializeDatabase() {
+  const createTables = `
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      age INTEGER,
+      contact_number TEXT,
+      email TEXT UNIQUE NOT NULL,
+      purpose TEXT,
+      is_admin BOOLEAN DEFAULT FALSE,
+      password_hash TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      ingredients TEXT,
+      cuisine_type TEXT,
+      dietary_restrictions TEXT,
+      time_slot TEXT,
+      category TEXT,
+      health_benefits TEXT,
+      history TEXT,
+      tutorial_video_path TEXT,
+      view_count INTEGER DEFAULT 1,
+      image_path TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      recipe_id INTEGER,
+      rating INTEGER CHECK(rating >= 1 AND rating <= 5),
+      review_text TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS instructions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_id INTEGER,
+      step_number INTEGER,
+      instruction_text TEXT,
+      wait_time_seconds INTEGER,
+      FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS wishlist (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      recipe_id INTEGER,
+      saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+    );
+  `;
+
+  db.run(createTables);
+  console.log("✅ All tables initialized (users, recipes, reviews, instructions, wishlist).");
+}
+
+// =============================
+// ✅ Save Database to File
+// =============================
+function saveDB() {
+  const data = db.export();
+  const buffer = Buffer.from(data);
+  fs.writeFileSync(DB_FILE, buffer);
+}
+
+// =============================
+// ✅ Signup Route
+// =============================
+app.post("/signup", async (req, res) => {
+  try {
+    const { name, age, contact_number, email, purpose, password } = req.body;
+
+    if (!email || !password || !name) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const password_hash = await bcrypt.hash(password, 10);
+
+    const stmt = db.prepare(`
+      INSERT INTO users (name, age, contact_number, email, purpose, password_hash)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+
+    stmt.run([name, age || null, contact_number || null, email, purpose || null, password_hash]);
+    stmt.free();
+    saveDB();
+
+    res.json({ message: "Signup successful" });
+  } catch (err) {
+    console.error("Signup error:", err);
+    res.status(500).json({ error: "Signup failed" });
+  }
+});
+
+// =============================
+// ✅ Login Route
+// =============================
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password)
+      return res.status(400).json({ error: "Email and password required" });
+
+    const stmt = db.prepare("SELECT * FROM users WHERE email = ?");
+    stmt.bind([email]);
+    const user = stmt.step() ? stmt.getAsObject() : null;
+    stmt.free();
+
+    if (!user) return res.status(401).json({ error: "Invalid email or password" });
+
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (!valid) return res.status(401).json({ error: "Invalid email or password" });
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, is_admin: user.is_admin },
+      "secretkey",
+      { expiresIn: "1h" }
+    );
+
+    res.json({
+      message: "Login successful",
+      token,
+      user: { id: user.id, name: user.name, is_admin: user.is_admin },
+    });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Server error during login" });
+  }
+});
+
+// =============================
+// ✅ Get Top Trending Recipes
+// =============================
+// Get top trending recipes for dashboard (only necessary fields)
+app.get("/recipes", (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 3; // top 3 by default
+    const results = [];
+    const stmt = db.prepare(`
+      SELECT id, name, cuisine_type, image_path, view_count
+      FROM recipes
+      ORDER BY view_count DESC
+      LIMIT ?
+    `);
+    stmt.bind([limit]);
+    while (stmt.step()) results.push(stmt.getAsObject());
+    stmt.free();
+    res.json(results);
+  } catch (err) {
+    console.error("Error fetching trending recipes:", err);
+    res.status(500).json({ error: "Failed to fetch trending recipes" });
+  }
+});
+
+
+// =============================
+// ✅ Get Single Recipe by ID and Increment view_count
+// =============================
+app.get("/recipes/:id", (req, res) => {
+  try {
+    const recipeId = req.params.id;
+
+    const stmt = db.prepare("SELECT * FROM recipes WHERE id = ?");
+    stmt.bind([recipeId]);
+    const recipe = stmt.step() ? stmt.getAsObject() : null;
+    stmt.free();
+
+    if (!recipe) return res.status(404).json({ error: "Recipe not found" });
+
+    const updateStmt = db.prepare("UPDATE recipes SET view_count = view_count + 1 WHERE id = ?");
+    updateStmt.run([recipeId]);
+    updateStmt.free();
+
+    saveDB();
+
+    res.json(recipe);
+  } catch (err) {
+    console.error("Error fetching recipe:", err);
+    res.status(500).json({ error: "Failed to fetch recipe" });
+  }
+});
+
+// =============================
+// ✅ Start Server
+// =============================
+(async () => {
+  await connectDB();
+  initializeDatabase();
+  app.listen(5000, () => console.log("🚀 Server running at http://localhost:5000"));
+})();

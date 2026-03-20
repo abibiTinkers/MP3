@@ -1,0 +1,257 @@
+
+
+app.js :
+import React, { useState, useEffect } from "react";
+import Confetti from "react-confetti"; // optional: install using npm i react-confetti
+
+function App() {
+  const [showForm, setShowForm] = useState(false); // toggle login/signup
+  const [isLogin, setIsLogin] = useState(true); // toggle login vs signup
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    age: "",
+    contact_number: "",
+    purpose: "",
+  });
+  const [recipes, setRecipes] = useState([]);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/recipes")
+      .then((res) => res.json())
+      .then((data) => {
+        // Sort by view_count descending
+        const trending = data.sort((a, b) => b.view_count - a.view_count).slice(0, 3);
+        setRecipes(trending);
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const url = isLogin ? "http://localhost:5000/login" : "http://localhost:5000/signup";
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      if (res.ok) alert(isLogin ? "Login successful!" : "Signup successful!");
+      else alert(data.error || "Something went wrong!");
+      setShowForm(false);
+    } catch (err) {
+      console.error(err);
+      alert("Server error");
+    }
+  };
+
+  const handleRecipeClick = async (recipe) => {
+  try {
+    const res = await fetch(`http://localhost:5000/recipes/${recipe.id}`);
+    const data = await res.json();
+    setSelectedRecipe(data);
+
+    // Trigger confetti
+    setShowConfetti(true);
+    setTimeout(() => setShowConfetti(false), 2000);
+
+    // Refresh trending recipes after view_count increment
+    const trendingRes = await fetch("http://localhost:5000/recipes?limit=3");
+    const trendingData = await trendingRes.json();
+    setRecipes(trendingData);
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+
+  // Card hover effect
+  const cardStyle = {
+    width: "250px",
+    padding: "15px",
+    borderRadius: "15px",
+    background: "#fff3e0",
+    boxShadow: "0 5px 15px rgba(0,0,0,0.1)",
+    textAlign: "center",
+    cursor: "pointer",
+    transition: "transform 0.3s, box-shadow 0.3s",
+  };
+  const cardHover = {
+    transform: "scale(1.05)",
+    boxShadow: "0 15px 25px rgba(0,0,0,0.3)",
+  };
+
+  if (selectedRecipe) {
+    // Recipe detail page
+    return (
+      <div style={{ fontFamily: "Arial", padding: "20px" }}>
+        <button
+          onClick={() => setSelectedRecipe(null)}
+          style={{
+            marginBottom: "20px",
+            padding: "10px 20px",
+            borderRadius: "8px",
+            backgroundColor: "#ff7e5f",
+            color: "white",
+            border: "none",
+            cursor: "pointer",
+          }}
+        >
+          ← Back
+        </button>
+        <h1>{selectedRecipe.name}</h1>
+        <img
+          src={selectedRecipe.image_path  }
+          alt={selectedRecipe.name}
+          width="400"
+          style={{ borderRadius: "15px" }}
+        />
+        <p>Cuisine: {selectedRecipe.cuisine_type}</p>
+        <p>Ingredients: {selectedRecipe.ingredients}</p>
+        <p>Dietary: {selectedRecipe.dietary_restrictions}</p>
+        <p>Health Benefits: {selectedRecipe.health_benefits}</p>
+        <p>History: {selectedRecipe.history}</p>
+        <video width="400" controls src={selectedRecipe.tutorial_video_path} style={{ borderRadius: "10px" }} />
+        {showConfetti && <Confetti />}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ fontFamily: "Arial", minHeight: "100vh", backgroundColor: "#fff8f0", textAlign: "center" }}>
+      {/* Top right Login/Signup */}
+      <div style={{ position: "absolute", top: "20px", right: "30px" }}>
+        <button
+          onClick={() => setShowForm(true)}
+          style={{
+            padding: "10px 25px",
+            borderRadius: "20px",
+            background: "linear-gradient(90deg, #ff7e5f, #feb47b)",
+            border: "none",
+            color: "white",
+            cursor: "pointer",
+          }}
+        >
+          Login / Sign Up
+        </button>
+      </div>
+
+      {/* Central Image */}
+      <div style={{ marginTop: "100px" }}>
+        <img
+          src="/images/Others/Dashboard image.png"
+          alt="Dashboard"
+          style={{ width: "1000px", borderRadius: "20px", boxShadow: "40px 40px 40px rgba(220, 31, 31, 0.2)" }}
+        />
+      </div>
+
+      {/* Trending Recipes */}
+      <h2 style={{ marginTop: "50px", color: "#d52a0bff" }}>🔥 Trending Recipes</h2>
+      <div style={{ display: "flex", justifyContent: "center", gap: "20px", marginTop: "20px" }}>
+        {recipes.map((recipe) => (
+          <div
+            key={recipe.id}
+            style={cardStyle}
+            onMouseEnter={(e) => Object.assign(e.currentTarget.style, cardHover)}
+            onMouseLeave={(e) => Object.assign(e.currentTarget.style, cardStyle)}
+            onClick={() => handleRecipeClick(recipe)}
+          >
+            <img
+              src={recipe.image_path || "D:/Recipe finder/Images/Others/Dashboard image.png"}
+              alt={recipe.name}
+              style={{ width: "200px", borderRadius: "15px", marginBottom: "10px" }}
+            />
+            <h3>{recipe.name}</h3>
+            <p style={{ fontSize: "0.9rem" }}>{recipe.cuisine_type}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Login/Signup Form Modal */}
+      {showForm && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ background: "white", padding: "30px", borderRadius: "20px", width: "400px", position: "relative" }}>
+            <button
+              onClick={() => setShowForm(false)}
+              style={{
+                position: "absolute",
+                top: "10px",
+                right: "10px",
+                background: "none",
+                border: "none",
+                fontSize: "1.5rem",
+                cursor: "pointer",
+              }}
+            >
+              &times;
+            </button>
+            <div style={{ textAlign: "center", marginBottom: "20px" }}>
+              <button
+                onClick={() => setIsLogin(true)}
+                style={{
+                  padding: "10px 20px",
+                  backgroundColor: isLogin ? "#ff7e5f" : "#e0e0e0",
+                  color: isLogin ? "white" : "black",
+                  border: "none",
+                  borderRadius: "10px",
+                  marginRight: "10px",
+                  cursor: "pointer",
+                }}
+              >
+                Login
+              </button>
+              <button
+                onClick={() => setIsLogin(false)}
+                style={{
+                  padding: "10px 20px",
+                  backgroundColor: !isLogin ? "#ff7e5f" : "#e0e0e0",
+                  color: !isLogin ? "white" : "black",
+                  border: "none",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                }}
+              >
+                Sign Up
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column" }}>
+              {!isLogin && (
+                <>
+                  <input type="text" name="name" placeholder="Name" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+                  <input type="number" name="age" placeholder="Age" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+                  <input type="text" name="contact_number" placeholder="Contact Number" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+                  <input type="text" name="purpose" placeholder="Purpose" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+                </>
+              )}
+              <input type="email" name="email" placeholder="Email" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+              <input type="password" name="password" placeholder="Password" onChange={handleChange} required style={{ marginBottom: "10px", padding: "10px", borderRadius: "8px" }} />
+              <button type="submit" style={{ padding: "10px", marginTop: "10px", background: "linear-gradient(90deg, #ff7e5f, #feb47b)", color: "white", border: "none", borderRadius: "8px", cursor: "pointer" }}>
+                {isLogin ? "Login" : "Sign Up"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;
